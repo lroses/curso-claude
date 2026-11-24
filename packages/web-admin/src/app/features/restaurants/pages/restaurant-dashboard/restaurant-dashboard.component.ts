@@ -18,8 +18,10 @@ export class RestaurantDashboardComponent implements OnInit {
   restaurantName = signal('')
 
   ngOnInit(): void {
-    this.restaurantId = this.route.parent?.snapshot.params['restaurantId'] ?? ''
-    const restaurant = this.restaurantStore.getById(this.restaurantId)
-    this.restaurantName.set(restaurant?.name ?? 'Restaurante')
+    this.route.parent?.paramMap.subscribe(params => {
+      this.restaurantId = params.get('restaurantId') ?? ''
+      const restaurant = this.restaurantStore.getById(this.restaurantId)
+      this.restaurantName.set(restaurant?.name ?? 'Restaurante')
+    })
   }
 }

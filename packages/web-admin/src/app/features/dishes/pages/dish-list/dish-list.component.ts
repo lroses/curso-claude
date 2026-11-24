@@ -17,10 +17,12 @@ export class DishListComponent implements OnInit {
   restaurantId = ''
 
   ngOnInit(): void {
-    this.restaurantId = this.route.parent?.snapshot.params['restaurantId'] ?? ''
-    if (this.restaurantId) {
-      this.store.loadByRestaurant(this.restaurantId)
-    }
+    this.route.parent?.paramMap.subscribe(params => {
+      this.restaurantId = params.get('restaurantId') ?? ''
+      if (this.restaurantId) {
+        this.store.loadByRestaurant(this.restaurantId)
+      }
+    })
   }
 
   async onDelete(id: string): Promise<void> {
