@@ -1,0 +1,26 @@
+# Dependencias
+node_modules/
+
+# Build y caché de Angular
+dist/
+.angular/
+
+# Base de datos SQLite local
+*.db
+*.db-journal
+
+# Variables de entorno
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+
+# Sistema operativo
+.DS_Store
+
+# Editor (se conserva extensions.json)
+.vscode/*
+!.vscode/extensions.json
