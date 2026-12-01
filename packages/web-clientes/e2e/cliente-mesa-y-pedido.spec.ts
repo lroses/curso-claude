@@ -37,7 +37,7 @@ test.describe('Cliente: elegir mesa y hacer un pedido', () => {
 
     // 5. Elegir la mesa 5 y continuar
     await page.getByRole('button', { name: 'Mesa 5, 6 personas, Libre' }).click()
-    await expect(page.getByText('Hasta 6 personas')).toBeVisible()
+    await expect(page.getByText('Hasta 6 personas').first()).toBeVisible()
     await expect(page.getByText('Mesa 5', { exact: true }).first()).toBeVisible()
     await shot(page, '03-mesa-5-elegida')
     await pause(page, 1500)
@@ -51,12 +51,11 @@ test.describe('Cliente: elegir mesa y hacer un pedido', () => {
 
     // 7. Añadir 2 × Pizza Margarita y 1 × Refresco de Cola, y abrir el carrito
     const pizza = page.locator('.dish-card', { hasText: 'Pizza Margarita' })
-    await pizza.getByRole('button', { name: '+' }).click()
+    // La cantidad inicial de cada plato es 1: un clic en «+» deja 2 pizzas.
     await pizza.getByRole('button', { name: '+' }).click()
     await pizza.getByRole('button', { name: 'Añadir' }).click()
     await pause(page, 600)
     const cola = page.locator('.dish-card', { hasText: 'Refresco de Cola' })
-    await cola.getByRole('button', { name: '+' }).click()
     await cola.getByRole('button', { name: 'Añadir' }).click()
     await expect(page.getByText('Pizza Margarita x2')).toBeVisible()
     await expect(page.getByText('Refresco de Cola x1')).toBeVisible()
