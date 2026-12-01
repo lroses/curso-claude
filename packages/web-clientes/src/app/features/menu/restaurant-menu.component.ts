@@ -6,6 +6,7 @@ import { DishService } from '../../core/services/dish.service'
 import { RestaurantService } from '../../core/services/restaurant.service'
 import { CartStore, Dish } from '../../core/store/cart.store'
 import { Restaurant } from '../../core/models/restaurant.model'
+import { TableSessionStore } from '../../core/store/table-session.store'
 
 @Component({
   selector: 'app-restaurant-menu',
@@ -16,7 +17,12 @@ import { Restaurant } from '../../core/models/restaurant.model'
       <div class="page-header">
         <div>
           <a routerLink="/restaurants" class="back-link">← Volver a restaurantes</a>
-          <h1>{{ restaurant()?.name || 'Cargando...' }}</h1>
+          <div class="title-row">
+            <h1>{{ restaurant()?.name || 'Cargando...' }}</h1>
+            @if (table(); as t) {
+              <span class="table-badge">Mesa {{ t.number }}</span>
+            }
+          </div>
         </div>
       </div>
 
@@ -93,6 +99,20 @@ import { Restaurant } from '../../core/models/restaurant.model'
       color: var(--text-muted);
       margin-bottom: 8px;
       display: inline-block;
+    }
+    .title-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .table-badge {
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: var(--green-glow);
+      color: var(--green-light);
+      font-size: 13px;
+      font-weight: 600;
     }
     .menu-layout {
       display: grid;
@@ -212,12 +232,17 @@ export class RestaurantMenuComponent implements OnInit {
   private readonly dishService = inject(DishService)
   private readonly restaurantService = inject(RestaurantService)
   readonly cartStore = inject(CartStore)
+  private readonly tableSession = inject(TableSessionStore)
 
   readonly restaurant = signal<Restaurant | null>(null)
   readonly dishes = signal<Dish[]>([])
   readonly loading = signal(true)
   readonly error = signal<string | null>(null)
   private quantities = signal<Record<string, number>>({})
+  private readonly restaurantId = signal('')
+
+  /** Mesa ocupada por el cliente en este restaurante (el guard garantiza que existe). */
+  readonly table = computed(() => this.tableSession.tableFor(this.restaurantId()))
 
   readonly categories = computed(() => {
     const cats = [...new Set(this.dishes().map(d => d.category))]
@@ -234,6 +259,7 @@ export class RestaurantMenuComponent implements OnInit {
 
   ngOnInit(): void {
     const restaurantId = this.route.snapshot.paramMap.get('id')!
+    this.restaurantId.set(restaurantId)
     this.loadData(restaurantId)
   }
 

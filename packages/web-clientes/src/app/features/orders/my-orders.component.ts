@@ -36,7 +36,7 @@ import { Order } from '../../core/models/order.model'
                 </span>
               </div>
               <div class="order-info">
-                <span class="restaurant-name">{{ order.restaurantName }}</span>
+                <span class="restaurant-name">{{ order.restaurantName }}@if (order.tableNumber) {<span class="order-table"> · Mesa {{ order.tableNumber }}</span>}</span>
                 <span class="order-meta">
                   <span>{{ order.items.length }} {{ order.items.length === 1 ? 'artículo' : 'artículos' }}</span>
                   <span class="order-total">{{ getOrderTotal(order) | number:'1.2-2' }} €</span>
@@ -52,6 +52,10 @@ import { Order } from '../../core/models/order.model'
     .container {
       max-width: 800px;
       margin: 0 auto;
+    }
+    .order-table {
+      color: var(--text-secondary);
+      font-weight: 500;
     }
     .orders-list {
       display: flex;

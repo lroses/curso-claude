@@ -9,6 +9,19 @@ const seed = async () => {
         await dbConfig.initialize()
         console.log('Database initialized.')
 
+        // Los restaurantes van primero: empleados y mesas tienen FK a restaurants.
+        await dbConfig.run(`
+            INSERT OR IGNORE INTO restaurants (id, name, address, email, phone, owner_first_name, owner_last_name, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `, ['rest-1', 'Restaurante El Gourmet', 'Calle Mayor 10, Madrid', 'info@gourmet.com', '912345678', 'Carlos', 'García', new Date().toISOString(), new Date().toISOString()])
+
+        await dbConfig.run(`
+            INSERT OR IGNORE INTO restaurants (id, name, address, email, phone, owner_first_name, owner_last_name, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `, ['rest-2', 'Pizzería Napoli', 'Avenida del Sol 25, Barcelona', 'info@napoli.com', '934567890', 'Marco', 'Rossi', new Date().toISOString(), new Date().toISOString()])
+
+        console.log('Restaurants created.')
+
         const authService = new BcryptAuthService()
         const employeeRepo = new SqliteEmployeeRepository(dbConfig)
 
@@ -59,17 +72,60 @@ const seed = async () => {
             }
         }
 
-        await dbConfig.run(`
-            INSERT OR IGNORE INTO restaurants (id, name, address, email, phone, owner_first_name, owner_last_name, created_at, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-        `, ['rest-1', 'Restaurante El Gourmet', 'Calle Mayor 10, Madrid', 'info@gourmet.com', '912345678', 'Carlos', 'García', new Date().toISOString(), new Date().toISOString()])
 
-        await dbConfig.run(`
-            INSERT OR IGNORE INTO restaurants (id, name, address, email, phone, owner_first_name, owner_last_name, created_at, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-        `, ['rest-2', 'Pizzería Napoli', 'Avenida del Sol 25, Barcelona', 'info@napoli.com', '934567890', 'Marco', 'Rossi', new Date().toISOString(), new Date().toISOString()])
+        type SeedTable = {
+            number: number
+            capacity: number
+            status: 'libre' | 'ocupada' | 'reservada'
+            description?: string
+            reservation?: { code: string, name: string, people: number, time: string }
+        }
 
-        console.log('Restaurants created.')
+        const tablesByRestaurant: Record<string, SeedTable[]> = {
+            'rest-1': [
+                { number: 1, capacity: 2, status: 'libre', description: 'Terraza' },
+                { number: 2, capacity: 2, status: 'ocupada', description: 'Terraza' },
+                { number: 3, capacity: 4, status: 'libre', description: 'Terraza' },
+                { number: 4, capacity: 4, status: 'reservada', description: 'Terraza', reservation: { code: 'RT-7310', name: 'Marta', people: 4, time: '20:30' } },
+                { number: 5, capacity: 6, status: 'libre', description: 'Salón, junto a la ventana' },
+                { number: 6, capacity: 2, status: 'libre', description: 'Salón' },
+                { number: 7, capacity: 4, status: 'reservada', description: 'Salón', reservation: { code: 'RT-4821', name: 'Laura', people: 4, time: '21:00' } },
+                { number: 8, capacity: 8, status: 'ocupada', description: 'Salón, mesa grande' },
+                { number: 9, capacity: 2, status: 'libre', description: 'Salón' },
+                { number: 10, capacity: 3, status: 'libre', description: 'Salón' },
+                { number: 11, capacity: 4, status: 'ocupada', description: 'Salón' },
+                { number: 12, capacity: 6, status: 'reservada', description: 'Reservado privado', reservation: { code: 'RT-1093', name: 'Laura', people: 6, time: '21:30' } },
+                { number: 13, capacity: 1, status: 'libre', description: 'Barra' },
+                { number: 14, capacity: 1, status: 'ocupada', description: 'Barra' },
+                { number: 15, capacity: 1, status: 'libre', description: 'Barra' },
+                { number: 16, capacity: 3, status: 'libre', description: 'Rincón' }
+            ],
+            'rest-2': [
+                { number: 1, capacity: 2, status: 'libre' },
+                { number: 2, capacity: 2, status: 'libre' },
+                { number: 3, capacity: 4, status: 'libre' },
+                { number: 4, capacity: 6, status: 'libre' }
+            ]
+        }
+
+        for (const [restaurantId, tables] of Object.entries(tablesByRestaurant)) {
+            for (const table of tables) {
+                const now = new Date().toISOString()
+                await dbConfig.run(`
+                    INSERT OR IGNORE INTO restaurant_tables (id, restaurant_id, number, description, capacity, status,
+                        reservation_code, reservation_name, reservation_people, reservation_time, created_at, updated_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                `, [
+                    `table-${restaurantId}-${table.number}`, restaurantId, table.number, table.description ?? null,
+                    table.capacity, table.status,
+                    table.reservation?.code ?? null, table.reservation?.name ?? null,
+                    table.reservation?.people ?? null, table.reservation?.time ?? null,
+                    now, now
+                ])
+            }
+        }
+
+        console.log('Tables created: rest-1 (16), rest-2 (4).')
 
         const ingredientsRest1 = [
             { id: randomUUID(), name: 'Tomate', unit: 'kg' },
@@ -92,9 +148,9 @@ const seed = async () => {
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
         `, [dish1Id, 'Pizza Margarita', 'Pizza clásica con tomate, mozzarella y albahaca', 12.50, 'principal', 'rest-1', 1, new Date().toISOString(), new Date().toISOString()])
 
-        await dbConfig.run(`INSERT OR IGNORE INTO dish_ingredients (dish_id, ingredient_id, quantity) VALUES (?, ?, ?)`, [dish1Id, ingredientsRest1[0].id, 0.3])
-        await dbConfig.run(`INSERT OR IGNORE INTO dish_ingredients (dish_id, ingredient_id, quantity) VALUES (?, ?, ?)`, [dish1Id, ingredientsRest1[1].id, 0.4])
-        await dbConfig.run(`INSERT OR IGNORE INTO dish_ingredients (dish_id, ingredient_id, quantity) VALUES (?, ?, ?)`, [dish1Id, ingredientsRest1[4].id, 0.05])
+        await dbConfig.run(`INSERT OR IGNORE INTO dish_ingredients (dish_id, ingredient_id, quantity) VALUES (?, ?, ?)`, [dish1Id, ingredientsRest1[0]!.id, 0.3])
+        await dbConfig.run(`INSERT OR IGNORE INTO dish_ingredients (dish_id, ingredient_id, quantity) VALUES (?, ?, ?)`, [dish1Id, ingredientsRest1[1]!.id, 0.4])
+        await dbConfig.run(`INSERT OR IGNORE INTO dish_ingredients (dish_id, ingredient_id, quantity) VALUES (?, ?, ?)`, [dish1Id, ingredientsRest1[4]!.id, 0.05])
 
         const dish2Id = randomUUID()
         await dbConfig.run(`
@@ -102,9 +158,9 @@ const seed = async () => {
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
         `, [dish2Id, 'Ensalada Caprese', 'Ensalada fresca con tomate, mozzarella y albahaca', 9.00, 'entrante', 'rest-1', 1, new Date().toISOString(), new Date().toISOString()])
 
-        await dbConfig.run(`INSERT OR IGNORE INTO dish_ingredients (dish_id, ingredient_id, quantity) VALUES (?, ?, ?)`, [dish2Id, ingredientsRest1[0].id, 0.4])
-        await dbConfig.run(`INSERT OR IGNORE INTO dish_ingredients (dish_id, ingredient_id, quantity) VALUES (?, ?, ?)`, [dish2Id, ingredientsRest1[1].id, 0.3])
-        await dbConfig.run(`INSERT OR IGNORE INTO dish_ingredients (dish_id, ingredient_id, quantity) VALUES (?, ?, ?)`, [dish2Id, ingredientsRest1[4].id, 0.03])
+        await dbConfig.run(`INSERT OR IGNORE INTO dish_ingredients (dish_id, ingredient_id, quantity) VALUES (?, ?, ?)`, [dish2Id, ingredientsRest1[0]!.id, 0.4])
+        await dbConfig.run(`INSERT OR IGNORE INTO dish_ingredients (dish_id, ingredient_id, quantity) VALUES (?, ?, ?)`, [dish2Id, ingredientsRest1[1]!.id, 0.3])
+        await dbConfig.run(`INSERT OR IGNORE INTO dish_ingredients (dish_id, ingredient_id, quantity) VALUES (?, ?, ?)`, [dish2Id, ingredientsRest1[4]!.id, 0.03])
 
         const dish3Id = randomUUID()
         await dbConfig.run(`
@@ -112,9 +168,9 @@ const seed = async () => {
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
         `, [dish3Id, 'Bruschetta', 'Pan tostado con tomate, ajo y aceite de oliva', 7.50, 'entrante', 'rest-1', 1, new Date().toISOString(), new Date().toISOString()])
 
-        await dbConfig.run(`INSERT OR IGNORE INTO dish_ingredients (dish_id, ingredient_id, quantity) VALUES (?, ?, ?)`, [dish3Id, ingredientsRest1[0].id, 0.2])
-        await dbConfig.run(`INSERT OR IGNORE INTO dish_ingredients (dish_id, ingredient_id, quantity) VALUES (?, ?, ?)`, [dish3Id, ingredientsRest1[2].id, 0.05])
-        await dbConfig.run(`INSERT OR IGNORE INTO dish_ingredients (dish_id, ingredient_id, quantity) VALUES (?, ?, ?)`, [dish3Id, ingredientsRest1[3].id, 0.01])
+        await dbConfig.run(`INSERT OR IGNORE INTO dish_ingredients (dish_id, ingredient_id, quantity) VALUES (?, ?, ?)`, [dish3Id, ingredientsRest1[0]!.id, 0.2])
+        await dbConfig.run(`INSERT OR IGNORE INTO dish_ingredients (dish_id, ingredient_id, quantity) VALUES (?, ?, ?)`, [dish3Id, ingredientsRest1[2]!.id, 0.05])
+        await dbConfig.run(`INSERT OR IGNORE INTO dish_ingredients (dish_id, ingredient_id, quantity) VALUES (?, ?, ?)`, [dish3Id, ingredientsRest1[3]!.id, 0.01])
 
         await dbConfig.run(`
             INSERT OR IGNORE INTO dishes (id, name, description, price, category, restaurant_id, available, created_at, updated_at)
@@ -147,9 +203,9 @@ const seed = async () => {
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
         `, [dishNapoliId, 'Pizza Napolitana', 'Pizza al estilo napolitano con tomate y mozzarella', 14.00, 'principal', 'rest-2', 1, new Date().toISOString(), new Date().toISOString()])
 
-        await dbConfig.run(`INSERT OR IGNORE INTO dish_ingredients (dish_id, ingredient_id, quantity) VALUES (?, ?, ?)`, [dishNapoliId, ingredientsRest2[0].id, 0.5])
-        await dbConfig.run(`INSERT OR IGNORE INTO dish_ingredients (dish_id, ingredient_id, quantity) VALUES (?, ?, ?)`, [dishNapoliId, ingredientsRest2[1].id, 0.02])
-        await dbConfig.run(`INSERT OR IGNORE INTO dish_ingredients (dish_id, ingredient_id, quantity) VALUES (?, ?, ?)`, [dishNapoliId, ingredientsRest2[2].id, 0.3])
+        await dbConfig.run(`INSERT OR IGNORE INTO dish_ingredients (dish_id, ingredient_id, quantity) VALUES (?, ?, ?)`, [dishNapoliId, ingredientsRest2[0]!.id, 0.5])
+        await dbConfig.run(`INSERT OR IGNORE INTO dish_ingredients (dish_id, ingredient_id, quantity) VALUES (?, ?, ?)`, [dishNapoliId, ingredientsRest2[1]!.id, 0.02])
+        await dbConfig.run(`INSERT OR IGNORE INTO dish_ingredients (dish_id, ingredient_id, quantity) VALUES (?, ?, ?)`, [dishNapoliId, ingredientsRest2[2]!.id, 0.3])
 
         await dbConfig.run(`
             INSERT OR IGNORE INTO dishes (id, name, description, price, category, restaurant_id, available, created_at, updated_at)
@@ -158,37 +214,40 @@ const seed = async () => {
 
         console.log('Restaurant 2 dishes created: 1 dish + 1 drink')
 
-        const order1Id = randomUUID()
+        // Id fijo (y líneas con id fijo) para que el seed siga siendo idempotente.
+        const order1Id = 'order-sample-1'
+        let order1ItemIndex = 0
+        const nextOrder1ItemId = () => `${order1Id}-item-${++order1ItemIndex}`
         await dbConfig.run(`
             INSERT OR IGNORE INTO orders (id, restaurant_id, table_id, client_id, created_at)
             VALUES (?, ?, ?, ?, ?)
-        `, [order1Id, 'rest-1', '5', null, new Date().toISOString()])
+        `, [order1Id, 'rest-1', 'table-rest-1-2', null, new Date().toISOString()])
 
         for (let i = 0; i < 2; i++) {
             await dbConfig.run(`
                 INSERT OR IGNORE INTO order_items (id, order_id, dish_id, quantity, notes, status)
                 VALUES (?, ?, ?, ?, ?, ?)
-            `, [randomUUID(), order1Id, dish1Id, 1, null, 'pendiente'])
+            `, [nextOrder1ItemId(), order1Id, dish1Id, 1, null, 'pendiente'])
         }
 
         for (let i = 0; i < 3; i++) {
             await dbConfig.run(`
                 INSERT OR IGNORE INTO order_items (id, order_id, dish_id, quantity, notes, status)
                 VALUES (?, ?, ?, ?, ?, ?)
-            `, [randomUUID(), order1Id, dish2Id, 1, 'Sin cebolla', 'pendiente'])
+            `, [nextOrder1ItemId(), order1Id, dish2Id, 1, 'Sin cebolla', 'pendiente'])
         }
 
         await dbConfig.run(`
             INSERT OR IGNORE INTO order_items (id, order_id, dish_id, quantity, notes, status)
             VALUES (?, ?, ?, ?, ?, ?)
-        `, [randomUUID(), order1Id, dish3Id, 1, null, 'preparando'])
+        `, [nextOrder1ItemId(), order1Id, dish3Id, 1, null, 'preparando'])
 
         const drink1Id = (await dbConfig.get<{id: string}>('SELECT id FROM dishes WHERE name = ? AND restaurant_id = ?', ['Refresco de Cola', 'rest-1']))?.id
         if (drink1Id) {
             await dbConfig.run(`
                 INSERT OR IGNORE INTO order_items (id, order_id, dish_id, quantity, notes, status)
                 VALUES (?, ?, ?, ?, ?, ?)
-            `, [randomUUID(), order1Id, drink1Id, 1, null, 'pendiente'])
+            `, [nextOrder1ItemId(), order1Id, drink1Id, 1, null, 'pendiente'])
         }
 
         const drink2Id = (await dbConfig.get<{id: string}>('SELECT id FROM dishes WHERE name = ? AND restaurant_id = ?', ['Agua Mineral', 'rest-1']))?.id
@@ -196,7 +255,7 @@ const seed = async () => {
             await dbConfig.run(`
                 INSERT OR IGNORE INTO order_items (id, order_id, dish_id, quantity, notes, status)
                 VALUES (?, ?, ?, ?, ?, ?)
-            `, [randomUUID(), order1Id, drink2Id, 2, null, 'pendiente'])
+            `, [nextOrder1ItemId(), order1Id, drink2Id, 2, null, 'pendiente'])
         }
 
         console.log('Sample orders created')

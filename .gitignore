@@ -31,5 +31,11 @@ packages/web-admin/e2e/pasos/
 packages/web-admin/e2e/videos/
 packages/web-admin/playwright-report/
 
+# Playwright (web-clientes)
+packages/web-clientes/e2e/artifacts/
+packages/web-clientes/e2e/pasos/
+packages/web-clientes/e2e/videos/
+packages/web-clientes/playwright-report/
+
 # Git worktrees de la skill implement-plan
 .claude/worktrees/

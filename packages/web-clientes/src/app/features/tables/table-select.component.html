@@ -1,0 +1,134 @@
+<div class="page">
+  <div class="page-head">
+    <a routerLink="/restaurants" class="back">← Volver a restaurantes</a>
+    <div class="page-head-row">
+      <div class="page-title">
+        <h1>{{ restaurant()?.name || 'Cargando...' }}</h1>
+        <p class="muted">{{ restaurant()?.address ? restaurant()!.address + ' · ' : '' }}Elige dónde vas a sentarte antes de pedir</p>
+      </div>
+      <ol class="steps" aria-label="Pasos del pedido">
+        <li class="step done">
+          <span class="step-dot">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>
+          </span>Restaurante
+        </li>
+        <li class="step-sep" aria-hidden="true"></li>
+        <li class="step current" aria-current="step"><span class="step-dot">2</span>Mesa</li>
+        <li class="step-sep" aria-hidden="true"></li>
+        <li class="step"><span class="step-dot">3</span>Carta</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="mode-switch" role="group" aria-label="¿Cómo quieres elegir mesa?">
+    <button type="button" class="tab" [class.on]="isElegir()" [attr.aria-pressed]="isElegir()" (click)="toElegir()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="9" width="16" height="6" rx="1.5"></rect><path d="M7 15v4M17 15v4M8 5h8"></path></svg>
+      Elegir una mesa libre
+    </button>
+    <button type="button" class="tab" [class.on]="!isElegir()" [attr.aria-pressed]="!isElegir()" (click)="toReserva()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"></rect><path d="M8 3v4M16 3v4M4 10h16"></path><path d="M9 15l2 2 4-4"></path></svg>
+      Tengo una reserva
+    </button>
+  </div>
+
+  @if (alertMsg()) {
+    <p class="alert" role="alert">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v6M12 16.5v.5"></path></svg>
+      {{ alertMsg() }}
+    </p>
+  }
+
+  <div class="layout">
+    <section class="main-col">
+      @if (!isElegir()) {
+        <div class="res-card">
+          <div class="res-intro">
+            <h2>Introduce tu código de reserva</h2>
+            <p class="muted">Lo encontrarás en el correo o SMS de confirmación. Te asignaremos automáticamente la mesa reservada.</p>
+          </div>
+          <form class="res-form" (submit)="validateCode($event)">
+            <div class="field">
+              <label for="res-code">Código de reserva</label>
+              <input id="res-code" [value]="code()" (input)="onCode($event)" placeholder="Ej. RT-4821" autocomplete="off"
+                     [class.invalid]="resError()" [attr.aria-invalid]="resError()"
+                     [attr.aria-describedby]="resError() ? 'res-error' : null" />
+            </div>
+            <button type="submit" class="btn-green" [disabled]="validating()">
+              {{ validating() ? 'Validando...' : 'Validar código' }}
+            </button>
+          </form>
+          @if (resError()) {
+            <p id="res-error" class="alert" role="alert">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v6M12 16.5v.5"></path></svg>
+              No encontramos ninguna reserva con ese código. Revísalo o elige una mesa libre.
+            </p>
+          }
+          @if (reservation(); as res) {
+            <div class="res-ok" role="status">
+              <span class="res-ok-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>
+              </span>
+              <div class="res-ok-text">
+                <strong>Reserva confirmada · Mesa {{ res.table.number }}</strong>
+                @if (reservationDetails()) {
+                  <span>{{ reservationDetails() }}</span>
+                }
+              </div>
+              <span class="res-ok-hint">Te la marcamos en la lista ↓</span>
+            </div>
+          }
+        </div>
+      }
+
+      @if (isElegir()) {
+        <div class="filter-row">
+          <div class="chips" role="group" aria-label="Filtrar por número de personas">
+            <span class="chips-label">Personas</span>
+            @for (chip of chips; track chip.value) {
+              <button type="button" class="chip" [class.on]="people() === chip.value"
+                      [attr.aria-pressed]="people() === chip.value" (click)="pickPeople(chip.value)">{{ chip.label }}</button>
+            }
+          </div>
+          <span class="muted small" aria-live="polite">{{ freeLabel() }}</span>
+        </div>
+      }
+
+      <app-table-plan [views]="tableViews()" [summary]="summary()" [loading]="loading()" [loadError]="loadError()"
+                      (pick)="pickTable($event)" />
+    </section>
+
+    <aside class="side" aria-labelledby="tu-mesa-title">
+      <h2 id="tu-mesa-title">Tu mesa</h2>
+      @if (selectedTable(); as sel) {
+        <div class="sel">
+          <div class="sel-head">
+            <span class="sel-badge">M{{ sel.number }}</span>
+            <div class="sel-title">
+              <strong>Mesa {{ sel.number }}</strong>
+              <span class="muted">{{ capLabel(sel) }}</span>
+            </div>
+          </div>
+          <dl class="sel-data">
+            <div><dt>Capacidad</dt><dd>{{ capLabel(sel) }}</dd></div>
+            <div><dt>Origen</dt><dd>{{ origin() }}</dd></div>
+          </dl>
+          <button type="button" class="btn-green btn-block" [disabled]="occupying()" (click)="continueToMenu()">
+            {{ occupying() ? 'Ocupando mesa...' : 'Continuar a la carta' }}
+          </button>
+          <button type="button" class="btn-ghost" [disabled]="occupying()" (click)="clearSelection()">Cambiar de mesa</button>
+          @if (occupying()) {
+            <span class="sr-only" role="status">Ocupando la mesa {{ sel.number }}</span>
+          }
+        </div>
+      } @else {
+        <div class="sel">
+          <div class="empty">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="9" width="16" height="6" rx="1.5"></rect><path d="M7 15v4M17 15v4M8 5h8"></path></svg>
+            <span>{{ emptyHint() }}</span>
+          </div>
+          <button type="button" class="btn-disabled btn-block" disabled>Continuar a la carta</button>
+        </div>
+      }
+    </aside>
+  </div>
+</div>

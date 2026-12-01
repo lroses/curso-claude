@@ -21,6 +21,9 @@ import { Order, OrderItem } from '../../core/models/order.model'
             <a routerLink="/orders" class="back-link">← Volver a mis pedidos</a>
             <h1>Pedido #{{ order()!.id.substring(0, 8) }}</h1>
             <p class="order-date">{{ order()!.createdAt | date:'dd/MM/yyyy HH:mm' }}</p>
+            @if (order()!.tableNumber) {
+              <p class="order-table">Mesa {{ order()!.tableNumber }}</p>
+            }
           </div>
         </div>
 
@@ -71,6 +74,11 @@ import { Order, OrderItem } from '../../core/models/order.model'
     .container {
       max-width: 500px;
       margin: 0 auto;
+    }
+    .order-table {
+      color: var(--green-light);
+      font-weight: 600;
+      margin-top: 4px;
     }
     .back-link {
       font-size: 13px;

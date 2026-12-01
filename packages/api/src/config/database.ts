@@ -14,6 +14,8 @@ export class Database {
         const env = process.env.NODE_ENV || 'development'
         if (env === 'test') {
             this.dbPath = ':memory:'
+        } else if (process.env.DB_PATH) {
+            this.dbPath = process.env.DB_PATH
         } else {
             this.dbPath = path.join(__dirname, '../../resttek.db')
         }
@@ -163,6 +165,23 @@ export class Database {
                 status TEXT NOT NULL,
                 FOREIGN KEY(order_id) REFERENCES orders(id) ON DELETE CASCADE,
                 FOREIGN KEY(dish_id) REFERENCES dishes(id)
+            );
+
+            CREATE TABLE IF NOT EXISTS restaurant_tables (
+                id TEXT PRIMARY KEY,
+                restaurant_id TEXT NOT NULL,
+                number INTEGER NOT NULL,
+                description TEXT,
+                capacity INTEGER NOT NULL,
+                status TEXT NOT NULL DEFAULT 'libre',
+                reservation_code TEXT,
+                reservation_name TEXT,
+                reservation_people INTEGER,
+                reservation_time TEXT,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                UNIQUE(restaurant_id, number),
+                FOREIGN KEY(restaurant_id) REFERENCES restaurants(id)
             )
         `.split(';')
 
