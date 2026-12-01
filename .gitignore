@@ -24,3 +24,12 @@ npm-debug.log*
 # Editor (se conserva extensions.json)
 .vscode/*
 !.vscode/extensions.json
+
+# Playwright (web-admin)
+packages/web-admin/e2e/artifacts/
+packages/web-admin/e2e/pasos/
+packages/web-admin/e2e/videos/
+packages/web-admin/playwright-report/
+
+# Git worktrees de la skill implement-plan
+.claude/worktrees/
