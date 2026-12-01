@@ -1,8 +1,10 @@
 import { Component, inject, signal } from '@angular/core'
 import { Router, RouterLink } from '@angular/router'
 import { DecimalPipe } from '@angular/common'
+import { HttpErrorResponse } from '@angular/common/http'
 import { CartStore } from '../../core/store/cart.store'
 import { OrderService } from '../../core/services/order.service'
+import { TableSessionStore } from '../../core/store/table-session.store'
 
 @Component({
   selector: 'app-cart',
@@ -12,6 +14,9 @@ import { OrderService } from '../../core/services/order.service'
     <div class="container">
       <div class="page-header">
         <h1>Tu pedido</h1>
+        @if (table(); as t) {
+          <span class="table-badge">Mesa {{ t.number }}</span>
+        }
       </div>
 
       @if (cartStore.items().length === 0) {
@@ -64,7 +69,7 @@ import { OrderService } from '../../core/services/order.service'
               }
             </button>
             @if (error()) {
-              <p class="error-msg">{{ error() }}</p>
+              <p class="error-msg" role="alert">{{ error() }}</p>
             }
           </aside>
         </div>
@@ -160,6 +165,20 @@ import { OrderService } from '../../core/services/order.service'
       font-size: 18px;
       color: var(--text-primary);
     }
+    .page-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .table-badge {
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: var(--green-glow);
+      color: var(--green-light);
+      font-size: 13px;
+      font-weight: 600;
+    }
     .error-msg {
       color: var(--red);
       text-align: center;
@@ -172,9 +191,16 @@ export class CartComponent {
   readonly cartStore = inject(CartStore)
   private readonly orderService = inject(OrderService)
   private readonly router = inject(Router)
+  private readonly tableSession = inject(TableSessionStore)
 
   readonly loading = signal(false)
   readonly error = signal<string | null>(null)
+
+  /** Mesa de la sesión para el restaurante del carrito. */
+  table() {
+    const restaurantId = this.cartStore.restaurantId()
+    return restaurantId ? this.tableSession.tableFor(restaurantId) : null
+  }
 
   increment(dishId: string): void {
     const item = this.cartStore.items().find(i => i.dish.id === dishId)
@@ -207,14 +233,28 @@ export class CartComponent {
       notes: item.notes || null
     }))
 
-    this.orderService.createOrder(restaurantId, items).subscribe({
+    const table = this.tableSession.tableFor(restaurantId)
+    if (!table) {
+      this.loading.set(false)
+      this.router.navigate(['/restaurants', restaurantId, 'table'])
+      return
+    }
+
+    // La mesa no se libera al terminar: solo la libera el personal (D2).
+    this.orderService.createOrder(restaurantId, table.id, items).subscribe({
       next: (order) => {
         this.cartStore.clear()
         this.router.navigate(['/orders', order.id])
       },
-      error: (err) => {
-        this.error.set('Error al confirmar el pedido. Inténtalo de nuevo.')
+      error: (err: HttpErrorResponse) => {
         this.loading.set(false)
+        if (err.status === 404 || err.status === 409) {
+          // La mesa ya no es válida (p. ej. la ha liberado el personal): hay que elegir otra.
+          this.tableSession.clear()
+          this.router.navigate(['/restaurants', restaurantId, 'table'])
+          return
+        }
+        this.error.set('Error al confirmar el pedido. Inténtalo de nuevo.')
       }
     })
   }

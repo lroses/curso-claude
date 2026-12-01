@@ -1,0 +1,44 @@
+<div class="legend">
+  <span><span class="swatch libre"></span>Libre</span>
+  <span><span class="swatch reservada"></span>Reservada</span>
+  <span><span class="swatch ocupada"></span>Ocupada</span>
+  <span><span class="swatch mine"></span>Tu mesa</span>
+</div>
+
+<div class="plan">
+  <div class="plan-head">
+    <h3>Mesas del restaurante</h3>
+    <span class="muted small">{{ summary }}</span>
+  </div>
+
+  @if (loading) {
+    <p class="muted" role="status">Cargando mesas...</p>
+  } @else if (loadError) {
+    <p class="alert" role="alert">{{ loadError }}</p>
+  } @else if (views.length === 0) {
+    <p class="muted">Este restaurante todavía no tiene mesas.</p>
+  } @else {
+    <div class="grid">
+      @for (view of views; track view.table.id) {
+        <button type="button" class="table-btn" [class]="'look-' + view.look" [class.dim]="view.dim"
+                [class.selectable]="!view.disabled && !view.selected"
+                [disabled]="view.disabled" [attr.aria-pressed]="view.selected" [attr.aria-label]="view.aria"
+                (click)="pick.emit(view)">
+          <span class="seats">
+            @for (s of view.topSeats; track s) { <span class="seat"></span> }
+          </span>
+          <span class="surface" [style.width.px]="view.width">
+            <span class="surface-num">{{ view.short }}</span>
+            <span class="surface-cap">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg>{{ view.table.capacity }}
+            </span>
+          </span>
+          <span class="seats">
+            @for (s of view.bottomSeats; track s) { <span class="seat"></span> }
+          </span>
+          <span class="status-label">{{ view.label }}</span>
+        </button>
+      }
+    </div>
+  }
+</div>
