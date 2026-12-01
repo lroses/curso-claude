@@ -43,7 +43,9 @@ La API usa SQLite. Las tablas se crean automáticamente al iniciar el servidor, 
 npm run seed
 ```
 
-Este comando ejecuta el script `packages/api/src/scripts/seed.ts`, que crea restaurantes, empleados, ingredientes, platos y pedidos de ejemplo.
+Este comando ejecuta el script `packages/api/src/scripts/seed.ts`, que crea restaurantes, empleados, ingredientes, platos, mesas y pedidos de ejemplo.
+
+Mesas de ejemplo: `rest-1` tiene 16 mesas (ids `table-rest-1-1` … `table-rest-1-16`; con estados libre, ocupada y reservada) y `rest-2` tiene 4 mesas libres. Las mesas reservadas de `rest-1` tienen los códigos `RT-7310`, `RT-4821` y `RT-1093`, útiles para probar «Tengo una reserva» en web-clientes.
 
 ---
 
@@ -121,16 +123,17 @@ Por ejemplo, para entrar como admin: usuario `admin@resttek.com`, contraseña `a
 1. Accede a `http://localhost:4200`
 2. Inicia sesión con las credenciales de admin
 3. Navega al **Dashboard** → verás el listado de restaurantes
-4. Entra en un restaurante → explora **Platos**, **Ingredientes**, **Empleados**
+4. Entra en un restaurante → explora **Platos**, **Ingredientes**, **Mesas**, **Empleados**
 5. Prueba a crear un nuevo plato con ingredientes
+6. En **Mesas**, crea una mesa nueva y libera una ocupada
 
 ### Como Cliente
 
 1. Accede a `http://localhost:4202`
 2. Regístrate con una cuenta nueva o usa las credenciales de cliente
 3. Navega los restaurantes disponibles
-4. Entra en un restaurante → ve la carta
-5. Añade platos al carrito y realiza un pedido
+4. Entra en un restaurante → elige una mesa libre en el plano (o valida tu código de reserva, p. ej. `RT-4821`) y pulsa «Continuar a la carta»
+5. Añade platos al carrito y realiza un pedido (queda asociado a tu mesa)
 6. Consulta el estado en **Mis Pedidos**
 
 ### Como Empleado
@@ -140,6 +143,7 @@ Por ejemplo, para entrar como admin: usuario `admin@resttek.com`, contraseña `a
 3. Verás los pedidos pendientes → marca un ítem como "Preparando" → "Listo"
 4. Inicia sesión como camarero → accedes a **Barra** y **Salón**
 5. En Salón, entrega los ítems que están listos
+6. Como camarero o gerente, abre **Mesas**: cambia el estado de una mesa, crea una reserva (verás su código `RT-NNNN`) y consulta los pedidos de las mesas ocupadas. El cocinero no ve las mesas
 
 ---
 

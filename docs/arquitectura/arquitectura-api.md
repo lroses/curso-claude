@@ -51,7 +51,7 @@ contexts/employee/
 
 `contexts/shared/` no es un bounded context de negocio: contiene el value object `Email` y los middlewares y el `errorHandler` de Express.
 
-### 2. Por capas → `restaurant`, `dish`, `ingredient`, `order`
+### 2. Por capas → `restaurant`, `dish`, `ingredient`, `order`, `table`
 
 El resto de dominios **no** usan bounded contexts. Se organizan en carpetas transversales por tipo de fichero:
 
@@ -66,7 +66,7 @@ src/
 
 Con un fichero por dominio en cada carpeta: `models/dish.model.ts`, `services/dish.service.ts`, `repositories/dish.repository.ts`, etc.
 
-**Diferencia clave**: aquí no hay entidades de dominio con comportamiento. `Restaurant`, `Dish`, `Ingredient` y `Order` son `interface` planas; la validación vive en los servicios y en funciones sueltas del modelo.
+**Diferencia clave**: aquí no hay entidades de dominio con comportamiento. `Restaurant`, `Dish`, `Ingredient`, `Order` y `Table` son `interface` planas; la validación vive en los servicios y en funciones sueltas del modelo.
 
 ---
 
@@ -310,6 +310,26 @@ Todos cuelgan de `/api/v1`. La columna **Roles** indica qué valores de `req.use
 
 Los ingredientes son **más restrictivos** que los platos: solo `admin` puede crear, editar o borrar.
 
+### Mesas
+
+Rutas bajo `/api/v1/restaurants/:restaurantId/tables`. Todas aplican `authenticate` → `authorize([...])` → `restrictToOwnRestaurant`. Si el restaurante no existe responden `404 RestaurantNotFoundError`; una mesa de otro restaurante es `404 TableNotFoundError`.
+
+| Método | Ruta | Roles |
+| --- | --- | --- |
+| `POST` | `/tables` | admin. Body `{ number, description?, capacity }` → 201 |
+| `GET` | `/tables` | admin, manager, camarero, cliente — ordenadas por `number`; al cliente se le omiten las claves `reservation*` |
+| `GET` | `/tables/:id` | admin, manager, camarero |
+| `PUT` | `/tables/:id` | admin — reemplaza `number`, `description` y `capacity`; ignora `status` y `reservation*` |
+| `PATCH` | `/tables/:id/status` | admin, manager, camarero. Body `{ status, reservationName?, reservationPeople?, reservationTime? }` |
+| `GET` | `/tables/by-reservation/:code` | cliente — consulta la reserva sin ocuparla: `{ table, reservation: { code, name, people, time } }` |
+| `POST` | `/tables/occupy` | cliente. Body `{ tableId, people? }` o `{ reservationCode }` (si viene el código manda sobre el resto) → mesa `ocupada` |
+
+- **No hay `DELETE`.** `by-reservation` y `occupy` se registran antes de `/:id`.
+- `PATCH status` admite cualquier transición (incluida `libre` → `libre`, idempotente). A `reservada` genera el código `RT-NNNN` (si ya estaba reservada lo conserva) y valida nombre (≤ 60), personas (entero > 0 y ≤ capacidad) y hora (`HH:mm`); a `libre`/`ocupada` borra código y datos de reserva.
+- `occupy` es **atómico**: `occupyIfStatus` hace un `UPDATE ... WHERE id = ? AND status = ?` y comprueba `changes === 1`; si otro cliente se adelantó, `409 TableNotAvailableError`. Una mesa `reservada` solo se ocupa con su código.
+- Errores: `400` `InvalidTableNumberError`, `InvalidTableCapacityError`, `InvalidTableStatusError`, `InvalidPartySizeError`, `TableCapacityExceededError`, `InvalidReservationTimeError`, `InvalidReservationNameError`, `InvalidOccupyRequestError`; `404` `TableNotFoundError`, `InvalidReservationCodeError`; `409` `DuplicatedTableNumberError`, `TableNotAvailableError`.
+- Pedidos: `POST /orders` acepta `tableId` (la mesa debe existir, ser del mismo restaurante y estar `ocupada`). `GET /orders/active`, `/mine` y `/:id` devuelven `tableId` y `tableNumber` (`number | null`).
+
 ### Pedidos
 
 | Método | Ruta | Roles |
@@ -336,8 +356,9 @@ Definidos en `contexts/shared/infrastructure/http/middlewares.ts`.
 | --- | --- | --- |
 | `authenticate` | Verifica el JWT de `Authorization: Bearer <token>` y vuelca el payload en `req.user` | 401 |
 | `authorize(roles)` | Comprueba que `req.user.role` está en la lista | 403 |
+| `restrictToOwnRestaurant` | Deja pasar a `admin` y `cliente`; `manager` y `camarero` solo si `req.user.restaurantId === :restaurantId` | 403 `{ "error": "Forbidden: Restaurant mismatch" }` |
 
-Ambos responden directamente, sin pasar por el `errorHandler`.
+Todos responden directamente, sin pasar por el `errorHandler`, con el cuerpo `{ "error": "<texto en inglés>" }` **sin `message`**. Hoy solo lo usan las rutas de mesas (evita repetir el IDOR de la issue #14); el orden es `authenticate` → `authorize([...])` → `restrictToOwnRestaurant`.
 
 ---
 
@@ -345,14 +366,18 @@ Ambos responden directamente, sin pasar por el `errorHandler`.
 
 Jerarquía: `Error` → `AppError` (abstracta) → errores específicos en `errors/DomainErrors.ts`. `AppError` asigna `this.name = this.constructor.name`, y el `errorHandler` decide el código HTTP a partir de ese nombre:
 
-- **404**: `EmployeeNotFoundError`, `RestaurantNotFoundError`, `IngredientNotFoundError`, `DishNotFoundError`
+- **404**: `EmployeeNotFoundError`, `RestaurantNotFoundError`, `IngredientNotFoundError`, `DishNotFoundError`, `TableNotFoundError`, `InvalidReservationCodeError`
+- **409**: `DuplicatedTableNumberError`, `TableNotAvailableError` (lista `CONFLICT_ERRORS`)
 - **401**: `InvalidCredentialsError`
 - **400**: cualquier otro `AppError`
 - **500**: errores no controlados
 
+**Formato del cuerpo.** Los errores de dominio responden `{ "error": "<NombreError>", "message": "<texto en español>" }`, y `message` es apto para mostrarlo al usuario. Los de los middlewares (401/403) solo traen `error`. Los frontends deben mostrar `err.error?.message ?? err.error?.error ?? <texto propio>` y decidir por código HTTP.
+
 Dos excepciones que conviene conocer:
 
 - `OrderNotFoundError` **no** está en la lista de 404. Si llegase al `errorHandler` se traduciría a 400.
+- `OrderController.createOrder` solo delega en el `errorHandler` (`next(error)`) para `TableNotFoundError` (404) y `TableNotAvailableError` (409); el resto de sus errores siguen como se describe a continuación.
 - `OrderController` no delega en el `errorHandler`: es el único controlador que **no llama a `next(error)`**, sino que hace su propio `try/catch` y construye la respuesta a mano. Por eso `GET /orders/:id` sí devuelve 404, pero el `PATCH` de estado devuelve 400 para el mismo error.
 
 ---
@@ -391,7 +416,7 @@ La clase `Database` (`config/database.ts`) encapsula `sqlite3` con una API basad
 
 El módulo exporta una **instancia única** (`export const dbConfig = new Database()`) que se importa allá donde hace falta. No es un singleton con `getInstance()`: nada impide construir otra `Database`, y de hecho los tests lo hacen.
 
-La ruta del fichero se decide en el constructor: `:memory:` si `NODE_ENV=test`, y `packages/api/resttek.db` en cualquier otro caso.
+La ruta del fichero se decide en el constructor: `:memory:` si `NODE_ENV=test`, y `packages/api/resttek.db` en cualquier otro caso. Si existe la variable de entorno **`DB_PATH`** se usa esa ruta en lugar de `resttek.db` (con `NODE_ENV=test` sigue siendo `:memory:`); la usan los tests e2e para no tocar la base de datos de desarrollo.
 
 ---
 

@@ -15,6 +15,7 @@ Terminología del dominio y conceptos técnicos utilizados en el proyecto Restte
 | **Dish** | Plato de la carta de un restaurante. Tiene nombre, descripción, precio, categoría y puede estar disponible o no. |
 | **Ingredient** | Ingrediente utilizado en los platos. Tiene nombre, unidad de medida y stock actual. Pertenece a un restaurante. |
 | **DishIngredient** | Relación entre un plato y un ingrediente, con la cantidad necesaria. |
+| **Table** | Mesa de un restaurante (`restaurant_tables`). Tiene número, descripción, capacidad y estado (`libre`, `ocupada`, `reservada`); si está reservada guarda además el código y los datos de la reserva. Solo se crean y editan, nunca se borran. |
 | **Order** | Pedido realizado por un cliente. Contiene ítems (platos) y está asociado a un restaurante. |
 | **OrderItem** | Línea de un pedido: un plato con cantidad, notas opcionales y estado. |
 
@@ -34,6 +35,16 @@ Dos particularidades del modelo que conviene tener presentes:
 | **cliente** | Cliente final. Hace pedidos. | web-clientes |
 
 El valor almacenado es `manager`; "gerente" es solo su traducción en la interfaz. La columna **Acceso** describe lo que muestra el menú de cada app, no una restricción real: en `web-empleados` el filtrado por rol es de navegación y las tres vistas son accesibles por URL para cualquier usuario con sesión. Quien decide de verdad es el middleware `authorize()` de la API.
+
+### Mesas y reservas
+
+| Término | Definición |
+| --- | --- |
+| **Estado de mesa** | `libre` (disponible), `ocupada` (hay clientes sentados) o `reservada` (apartada con un código). Cualquier estado puede pasar a cualquier otro a mano; las mesas solo se liberan manualmente (camarero, gerente o admin), no al entregar los pedidos. |
+| **Código de reserva** | `RT-` + 4 dígitos (p. ej. `RT-4821`), único por restaurante entre las mesas reservadas. Lo genera la API al pasar una mesa a `reservada`; el cliente lo introduce para ocupar su mesa. |
+| **Plano de mesas** | Pantalla de `web-clientes` previa a la carta, donde el cliente elige una mesa libre o valida su código de reserva. |
+
+Permisos: crear y editar mesas, solo admin; cambiar el estado, admin, manager y camarero; el cocinero no ve las mesas. Manager y camarero solo operan sobre su propio restaurante.
 
 ### Estados de Pedido
 

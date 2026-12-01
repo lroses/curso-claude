@@ -68,6 +68,21 @@ erDiagram
         REAL quantity
     }
 
+    restaurant_tables {
+        TEXT id PK
+        TEXT restaurant_id FK
+        INTEGER number
+        TEXT description
+        INTEGER capacity
+        TEXT status
+        TEXT reservation_code
+        TEXT reservation_name
+        INTEGER reservation_people
+        TEXT reservation_time
+        TEXT created_at
+        TEXT updated_at
+    }
+
     orders {
         TEXT id PK
         TEXT restaurant_id FK
@@ -182,6 +197,33 @@ Relación muchos-a-muchos entre platos e ingredientes.
 
 ---
 
+### `restaurant_tables`
+
+Mesas de un restaurante. Se llama `restaurant_tables` para no confundirla con el concepto genérico de «tabla» SQL.
+
+| Columna | Tipo | Nullable | Descripción |
+| --- | --- | --- | --- |
+| `id` | TEXT | No | UUID, clave primaria (en el seed: `table-<restaurantId>-<número>`) |
+| `restaurant_id` | TEXT | No | FK → `restaurants.id` |
+| `number` | INTEGER | No | Número de mesa, entero > 0 |
+| `description` | TEXT | Sí | Descripción libre (se recorta; `NULL` si se omite o queda vacía) |
+| `capacity` | INTEGER | No | Capacidad en personas, entero > 0 |
+| `status` | TEXT | No | `libre` (por defecto), `ocupada` o `reservada` |
+| `reservation_code` | TEXT | Sí | Código `RT-NNNN`; solo con `status = 'reservada'` |
+| `reservation_name` | TEXT | Sí | Nombre de la reserva (≤ 60 caracteres) |
+| `reservation_people` | INTEGER | Sí | Personas de la reserva (≤ `capacity`) |
+| `reservation_time` | TEXT | Sí | Hora de la reserva en formato `HH:mm` |
+| `created_at` | TEXT | No | Fecha de creación |
+| `updated_at` | TEXT | No | Fecha de última modificación |
+
+**Restricciones:**
+
+- `UNIQUE(restaurant_id, number)`.
+- Las columnas `reservation_*` se borran al pasar a `libre` u `ocupada`.
+- Las mesas **no se borran** (no hay `DELETE`).
+
+---
+
 ### `orders`
 
 Pedidos de los clientes.
@@ -190,7 +232,7 @@ Pedidos de los clientes.
 | --- | --- | --- | --- |
 | `id` | TEXT | No | UUID, clave primaria |
 | `restaurant_id` | TEXT | No | FK → `restaurants.id` |
-| `table_id` | TEXT | Sí | Identificador de mesa (opcional) |
+| `table_id` | TEXT | Sí | Id de la mesa (`restaurant_tables.id`) a la que se asocia el pedido. La API valida que exista, sea del mismo restaurante y esté `ocupada` |
 | `client_id` | TEXT | Sí | ID del cliente (opcional) |
 | `created_at` | TEXT | No | Fecha de creación |
 
@@ -223,6 +265,8 @@ Líneas de pedido. Cada ítem es un plato con cantidad y estado.
 | Restaurant → Ingredients | 1:N | Un restaurante tiene muchos ingredientes |
 | Restaurant → Dishes | 1:N | Un restaurante tiene muchos platos |
 | Restaurant → Orders | 1:N | Un restaurante tiene muchos pedidos |
+| Restaurant → Tables | 1:N | Un restaurante tiene muchas mesas (`restaurant_tables`) |
+| Table → Orders | 1:N | Un pedido puede asociarse a una mesa (`orders.table_id`) |
 | Dish ↔ Ingredient | N:M | Un plato usa varios ingredientes (via `dish_ingredients`) |
 | Order → OrderItems | 1:N | Un pedido tiene varios ítems |
 | Dish → OrderItems | 1:N | Un plato puede estar en varios ítems de pedido |
@@ -231,7 +275,7 @@ Líneas de pedido. Cada ítem es un plato con cantidad y estado.
 
 ## Notas Técnicas
 
-- **IDs**: Todos son UUID v4 generados con `crypto.randomUUID()`. Excepción: el script de seed usa los identificadores fijos `rest-1` y `rest-2` para los restaurantes de prueba.
+- **IDs**: Todos son UUID v4 generados con `crypto.randomUUID()`. Excepción: el script de seed usa identificadores fijos: `rest-1` y `rest-2` para los restaurantes y `table-<restaurantId>-<número>` para las mesas (p. ej. `table-rest-1-5`).
 - **Fechas**: Almacenadas como TEXT en formato ISO 8601 (`new Date().toISOString()`).
 - **Booleanos**: SQLite no tiene tipo BOOLEAN; se usa INTEGER (0 = false, 1 = true).
 - **Nomenclatura**: las columnas son `snake_case` y las propiedades TypeScript `camelCase`. La conversión se hace con alias en el propio SQL (`owner_first_name as ownerFirstName`).
