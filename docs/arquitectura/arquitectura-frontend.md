@@ -329,12 +329,25 @@ export class ShellComponent {
     readonly canSeeSalon = computed(() =>
         this.userRole() === 'camarero' || this.userRole() === 'manager'
     )
+    readonly canSeeMesas = computed(() =>
+        this.userRole() === 'camarero' || this.userRole() === 'manager'
+    )
 
     readonly defaultRoute = computed(() => { /* cocinero → /cocina, camarero → /barra */ })
 }
 ```
 
-El rol de gerente es `'manager'`, no `'gerente'`. La autorización real es responsabilidad de la API.
+El rol de gerente es `'manager'`, no `'gerente'`. La autorización real es responsabilidad de la API. El cocinero no ve las mesas (`canSeeMesas`) y la API le responde `403` en todas las rutas de mesas.
+
+### Mesas
+
+La gestión de mesas toca las tres apps:
+
+- **`web-admin`** (`features/tables/`, patrón Store): listado con estado y datos de reserva, alta y edición (solo admin; el enlace «Mesas» del sub-menú solo se pinta si `isAdmin()`) y acción **Liberar** (`PATCH .../status` con `libre`). No hay botón de borrar: las mesas no se eliminan.
+- **`web-empleados`** (`features/tables/`, patrón Store con polling de 30 s): cuadrícula de mesas para camarero y gerente, cambio de estado, formulario de reserva (muestra el código `RT-NNNN`) y pedidos activos de las mesas ocupadas.
+- **`web-clientes`**: pantalla intermedia con el plano de mesas antes de la carta (`/restaurants/:id/table`). Refresca cada 10 s con `setInterval`, ocupa la mesa con `POST .../tables/occupy` y guarda la mesa elegida en `TableSessionStore`.
+
+Los errores de la API se leen como `err.error?.message ?? err.error?.error ?? <texto propio>` (los 401/403 de los middlewares no traen `message`).
 
 ---
 

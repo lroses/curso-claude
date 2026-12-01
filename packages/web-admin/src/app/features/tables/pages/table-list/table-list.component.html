@@ -1,0 +1,79 @@
+<div class="fade-in">
+  <div class="page-header">
+    <h1>Mesas</h1>
+    <a [routerLink]="['new']" class="btn btn-primary">
+      <lucide-icon name="plus" [size]="16"></lucide-icon>
+      Nueva mesa
+    </a>
+  </div>
+
+  @if (actionError()) {
+    <div class="alert-error" role="alert">{{ actionError() }}</div>
+  }
+
+  @if (store.loading()) {
+    <div class="spinner" role="status" aria-label="Cargando mesas"></div>
+  } @else if (store.error()) {
+    <div class="alert-error" role="alert">{{ store.error() }}</div>
+  } @else if (store.tables().length === 0) {
+    <div class="empty-state card">
+      <lucide-icon name="layout-grid" [size]="40"></lucide-icon>
+      <p>No hay mesas para este restaurante</p>
+    </div>
+  } @else {
+    <div class="card table-container">
+      <table>
+        <caption class="sr-only">Mesas del restaurante</caption>
+        <thead>
+          <tr>
+            <th scope="col">Nº</th>
+            <th scope="col">Descripción</th>
+            <th scope="col">Capacidad</th>
+            <th scope="col">Estado</th>
+            <th scope="col">Reserva</th>
+            <th scope="col"><span class="sr-only">Acciones</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (t of store.tables(); track t.id) {
+            <tr>
+              <td class="table-number">{{ t.number }}</td>
+              <td>{{ t.description ?? '—' }}</td>
+              <td>{{ t.capacity }}</td>
+              <td>
+                <span class="badge" [class]="'badge status-' + t.status">{{ statusLabel(t.status) }}</span>
+              </td>
+              <td>
+                @if (t.status === 'reservada') {
+                  <div class="reservation">
+                    <strong>{{ t.reservationCode }}</strong>
+                    <span>
+                      {{ t.reservationName ?? 'Sin nombre' }}
+                      @if (t.reservationPeople !== null) { · {{ t.reservationPeople }} personas }
+                      @if (t.reservationTime) { · {{ t.reservationTime }} h }
+                    </span>
+                  </div>
+                } @else {
+                  —
+                }
+              </td>
+              <td>
+                <div class="actions">
+                  <a [routerLink]="[t.id, 'edit']" class="btn btn-secondary btn-sm" [attr.aria-label]="'Editar mesa ' + t.number">
+                    <lucide-icon name="edit" [size]="14"></lucide-icon>
+                  </a>
+                  @if (t.status !== 'libre') {
+                    <button type="button" class="btn btn-secondary btn-sm" (click)="onRelease(t)" [attr.aria-label]="'Liberar mesa ' + t.number">
+                      <lucide-icon name="lock-open" [size]="14"></lucide-icon>
+                      Liberar
+                    </button>
+                  }
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>
