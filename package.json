@@ -11,6 +11,7 @@
     "dev:empleados": "npm run start -w @resttek/web-empleados",
     "dev:clientes": "npm run start -w @resttek/web-clientes",
     "test": "npm run test -w @resttek/api",
+    "e2e:clientes": "npm run e2e -w @resttek/web-clientes",
     "seed": "npm run seed -w @resttek/api"
   }
 }

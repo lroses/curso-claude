@@ -1,0 +1,152 @@
+.summary {
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+.tables-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 20px;
+  align-items: start;
+}
+
+.table-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.table-card.status-libre { border-color: var(--green-dark); }
+.table-card.status-reservada { border-color: var(--yellow); border-style: dashed; }
+.table-card.status-ocupada { border-color: var(--text-muted); }
+
+.table-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.table-header h2 {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.table-capacity,
+.table-description,
+.reservation-data,
+.no-orders {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.status-pill {
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.pill-libre { background: var(--green-glow); color: var(--green-light); }
+.pill-reservada { background: var(--yellow-glow); color: var(--yellow); }
+.pill-ocupada { background: rgba(139, 146, 168, 0.15); color: var(--text-secondary); }
+
+.reservation-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  background: var(--yellow-glow);
+  border-radius: var(--radius-sm);
+  align-items: flex-start;
+}
+
+.reservation-label {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.reservation-code {
+  font-size: 24px;
+  letter-spacing: 2px;
+  color: var(--yellow);
+}
+
+.reservation-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  background: var(--bg-secondary);
+  border-radius: var(--radius-sm);
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.form-field label {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.form-field input {
+  background: var(--bg-input);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  padding: 8px 10px;
+  width: 100%;
+}
+
+.form-field input:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 1px;
+}
+
+.field-error {
+  color: var(--red);
+  font-size: 13px;
+}
+
+.form-actions,
+.status-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.table-orders h3 {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+}
+
+.table-order ul {
+  list-style: none;
+  margin-top: 4px;
+}
+
+.table-order li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 3px 0;
+  font-size: 13px;
+}
+
+.table-order + .table-order {
+  margin-top: 10px;
+}
