@@ -1,10 +1,13 @@
-import type { Request, Response } from 'express'
+import type { Request, Response, NextFunction } from 'express'
+
+/** Errores de mesa que se delegan al errorHandler (404/409); el resto sigue respondiendo 400. */
+const TABLE_ERRORS_FOR_ERROR_HANDLER = ['TableNotFoundError', 'TableNotAvailableError']
 import type { OrderService } from '@services/order.service.js'
 
 export class OrderController {
     constructor(private readonly orderService: OrderService) {}
 
-    async createOrder(req: Request, res: Response): Promise<void> {
+    async createOrder(req: Request, res: Response, next: NextFunction): Promise<void> {
         try {
             const { restaurantId, tableId, items } = req.body
             const user = (req as any).user
@@ -17,7 +20,9 @@ export class OrderController {
             })
             res.status(201).json(order)
         } catch (error) {
-            if (error instanceof Error) {
+            if (error instanceof Error && TABLE_ERRORS_FOR_ERROR_HANDLER.includes(error.name)) {
+                next(error)
+            } else if (error instanceof Error) {
                 res.status(400).json({ error: error.message })
             } else {
                 res.status(500).json({ error: 'Internal Server Error' })

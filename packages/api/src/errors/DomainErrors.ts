@@ -162,3 +162,75 @@ export class OrderNotFoundError extends AppError {
   }
 }
 
+
+export class TableNotFoundError extends AppError {
+  constructor() {
+    super('Mesa no encontrada')
+  }
+}
+
+export class InvalidTableNumberError extends AppError {
+  constructor() {
+    super('El número de mesa debe ser un entero mayor que 0')
+  }
+}
+
+export class InvalidTableCapacityError extends AppError {
+  constructor() {
+    super('La capacidad debe ser un entero mayor que 0')
+  }
+}
+
+export class InvalidTableStatusError extends AppError {
+  constructor(message?: string) {
+    super(message ?? 'Estado de mesa inválido')
+  }
+}
+
+export class InvalidPartySizeError extends AppError {
+  constructor() {
+    super('El número de personas debe ser un entero mayor que 0')
+  }
+}
+
+export class TableCapacityExceededError extends AppError {
+  constructor() {
+    super('La mesa no tiene capacidad para ese número de personas')
+  }
+}
+
+export class InvalidReservationTimeError extends AppError {
+  constructor() {
+    super('La hora de la reserva debe tener formato HH:mm')
+  }
+}
+
+export class InvalidReservationNameError extends AppError {
+  constructor() {
+    super('El nombre de la reserva no puede superar 60 caracteres')
+  }
+}
+
+export class InvalidReservationCodeError extends AppError {
+  constructor() {
+    super('No encontramos ninguna reserva con ese código')
+  }
+}
+
+export class InvalidOccupyRequestError extends AppError {
+  constructor() {
+    super('Debe indicarse tableId o reservationCode')
+  }
+}
+
+export class DuplicatedTableNumberError extends AppError {
+  constructor() {
+    super('Ya existe una mesa con ese número en el restaurante')
+  }
+}
+
+export class TableNotAvailableError extends AppError {
+  constructor() {
+    super('La mesa ya no está disponible')
+  }
+}

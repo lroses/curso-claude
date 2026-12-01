@@ -39,3 +39,18 @@ export const authorize = (roles: string[]) => {
         next()
     }
 }
+
+const RESTAURANT_UNRESTRICTED_ROLES = ['admin', 'cliente']
+
+export const restrictToOwnRestaurant = (req: AuthRequest, res: Response, next: NextFunction): void => {
+    const role = req.user?.role
+    if (RESTAURANT_UNRESTRICTED_ROLES.includes(role)) {
+        next()
+        return
+    }
+    if (!req.user || req.user.restaurantId !== req.params.restaurantId) {
+        res.status(403).json({ error: 'Forbidden: Restaurant mismatch' })
+        return
+    }
+    next()
+}
